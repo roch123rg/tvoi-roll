@@ -4,6 +4,12 @@ import { verifyInitData } from '../auth.js';
 import fs from 'fs';
 import path from 'path';
 
+declare module 'fastify' {
+  interface FastifyRequest {
+    admin?: { telegram_id: number; role: string };
+  }
+}
+
 async function requireAdmin(req: any, reply: any) {
   const user = verifyInitData(req.headers['x-init-data'] as string || '');
   if (!user) return reply.code(401).send({ error: 'Не авторизован' });
@@ -92,14 +98,14 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.post('/admin/admins', async (req, reply) => {
-    if (req.admin.role !== 'super_admin') return reply.code(403).send({ error: 'Только super_admin' });
+    if (req.admin?.role !== 'super_admin') return reply.code(403).send({ error: 'Только super_admin' });
     const { telegram_id, role } = req.body as any;
     await pool.query('INSERT INTO admins (telegram_id, role) VALUES ($1,$2) ON CONFLICT (telegram_id) DO UPDATE SET role=$2', [telegram_id, role || 'admin']);
     return { ok: true };
   });
 
   app.delete('/admin/admins/:id', async (req, reply) => {
-    if (req.admin.role !== 'super_admin') return reply.code(403).send({ error: 'Только super_admin' });
+    if (req.admin?.role !== 'super_admin') return reply.code(403).send({ error: 'Только super_admin' });
     await pool.query('DELETE FROM admins WHERE telegram_id=$1', [(req.params as any).id]);
     return { ok: true };
   });
